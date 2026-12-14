@@ -4,7 +4,7 @@
 
 ## 支持情况
 
-该软件仅适用于 Windows 操作系统。
+该软件适用于 Windows 和 Linux 操作系统。
 
 该软件支持 Echo-Live 1.5.5 及以后版本。
 
