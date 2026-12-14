@@ -13,7 +13,7 @@
 ### 安装和运行服务器
 
 1. 前往 [releases](https://github.com/sheep-realms/Echo-Live-WebSocket-Server/releases) 列表下载文件。
-2. 将压缩包内容解压至 Echo-Live 的文件夹中。（如果您需要使用其他设备连接，放在 Echo-Live 的文件夹中是必须的）
+2. 将压缩包中的可执行文件（在 Windows 系统中是 `.exe` 后缀的文件）与 `server-config.json` 文件解压至 Echo-Live 的文件夹中。（如果您需要使用其他设备连接，放在 Echo-Live 的文件夹中是必须的）
 3. 参阅 [Echo-Live 帮助文档](https://sheep-realms.github.io/Echo-Live-Doc/custom/config/)，分别启用编辑器和 Echo-Live 的 WebSocket，默认端口为 `3000`。
 4. 打开解压出来的 `Echo-Live WebSocket Server.exe`，**在防火墙安全警告中勾选 “专用网络” 和 “公共网络”**。这会打开一个控制台窗口，使用时请勿关闭。
 5. 打开 Echo-Live 的编辑器，现在它可以通过 WebSocket 服务器发送消息了，请注意日志输出。
