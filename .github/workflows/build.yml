@@ -31,6 +31,7 @@ jobs:
     - name: Build Binary File
       run: |
         npm install
+        npm install pkg
         npm run build
 
     - name: Upload Release Artifact
