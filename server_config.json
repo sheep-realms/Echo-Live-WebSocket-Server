@@ -1,4 +1,59 @@
 {
+    "root": ".",
+    "host": "0.0.0.0",
+    "port": 3000,
     "home_page": "./editor.html",
-    "port": 3000
+    "ws": {
+        "enable": true,
+        "path": "/",
+        "channel": "sheep-realms:echolive",
+        "max_payload": 16777216,
+        "per_message_deflate": false,
+        "allowed_origins": [],
+        "broadcast_heartbeat": false,
+        "backpressure_limit": 16777216,
+        "heartbeat": {
+            "interval": 30000,
+            "timeout": 90000
+        }
+    },
+    "injection": {
+        "enable": true,
+        "ws_config": true,
+        "save_config": true,
+        "auto_url": true,
+        "url": "",
+        "reconnect_limit": 10,
+        "pages": [],
+        "exclude": [],
+        "banner": true
+    },
+    "save": {
+        "enable": true,
+        "dir": "ws-data",
+        "filename": "config.js",
+        "max_bytes": 524288,
+        "serve_saved_config": true,
+        "token": ""
+    },
+    "http": {
+        "cache_max_age": 3600,
+        "index_files": [
+            "index.html"
+        ],
+        "deny": [
+            ".git",
+            ".env",
+            "node_modules",
+            "ws-data",
+            "server_config.json"
+        ],
+        "trust_proxy": false,
+        "cors": false
+    },
+    "log": {
+        "level": "info",
+        "color": true,
+        "time": true
+    }
 }

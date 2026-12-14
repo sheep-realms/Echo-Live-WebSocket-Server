@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Echo-Live WebSocket Server</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2334c77b'/%3E%3C/svg%3E">
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #f5f6f8;
+            --panel: #ffffff;
+            --text: #1d2129;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --accent: #22a06b;
+            --danger: #c0392b;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #14161a;
+                --panel: #1d2026;
+                --text: #e6e8eb;
+                --muted: #9aa3af;
+                --border: #2c313a;
+                --accent: #45d483;
+            }
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 24px 16px 64px;
+            background: var(--bg);
+            color: var(--text);
+            font: 14px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif;
+        }
+        main { max-width: 1080px; margin: 0 auto; }
+        header { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; justify-content: space-between; }
+        h1 { margin: 0; font-size: 22px; }
+        h2 { margin: 0 0 12px; font-size: 15px; color: var(--muted); font-weight: 600; }
+        .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: 1px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 20px; }
+        .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+        .card p { margin: 6px 0; }
+        .kv { display: grid; grid-template-columns: 88px 1fr; gap: 4px 10px; margin: 0; }
+        .kv dt { color: var(--muted); }
+        .kv dd { margin: 0; word-break: break-all; }
+        .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+        .links a {
+            padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
+            background: var(--panel); color: var(--text); text-decoration: none;
+        }
+        .links a:hover { border-color: var(--accent); color: var(--accent); }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+        th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+        th { color: var(--muted); font-weight: 600; }
+        td.wrap { white-space: normal; word-break: break-all; }
+        .muted { color: var(--muted); }
+        .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
+        button {
+            padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
+            background: var(--panel); color: var(--text); cursor: pointer; font: inherit;
+        }
+        button:hover { border-color: var(--accent); }
+        button.danger { color: var(--danger); }
+        pre {
+            max-height: 320px; overflow: auto; padding: 12px; border-radius: 8px;
+            background: rgba(127, 127, 127, .08); border: 1px solid var(--border);
+            white-space: pre-wrap; word-break: break-all; font-size: 12px;
+        }
+        .empty { padding: 18px; text-align: center; color: var(--muted); }
+        footer { margin-top: 24px; color: var(--muted); font-size: 12px; }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <h1><span class="dot"></span>Echo-Live WebSocket Server</h1>
+        <span class="muted" id="version">加载中…</span>
+    </header>
+
+    <div class="grid">
+        <section class="card">
+            <h2>服务器</h2>
+            <dl class="kv">
+                <dt>运行时长</dt><dd id="uptime">-</dd>
+                <dt>监听</dt><dd id="listen">-</dd>
+                <dt>静态目录</dt><dd id="root">-</dd>
+                <dt>配置文件</dt><dd id="config-path">-</dd>
+            </dl>
+        </section>
+
+        <section class="card">
+            <h2>连接地址</h2>
+            <dl class="kv">
+                <dt>HTTP</dt><dd id="http-urls" class="mono">-</dd>
+                <dt>WebSocket</dt><dd id="ws-urls" class="mono">-</dd>
+                <dt>客户端</dt><dd id="client-count">0</dd>
+            </dl>
+        </section>
+
+        <section class="card">
+            <h2>注入</h2>
+            <dl class="kv">
+                <dt>配置注入</dt><dd id="inject-ws">-</dd>
+                <dt>配置保存</dt><dd id="inject-save">-</dd>
+                <dt>保存目录</dt><dd id="save-dir">-</dd>
+            </dl>
+        </section>
+    </div>
+
+    <section class="card" style="margin-top:16px">
+        <h2>保存的配置文件</h2>
+        <dl class="kv">
+            <dt>路径</dt><dd id="saved-path" class="mono">-</dd>
+            <dt>大小</dt><dd id="saved-size">-</dd>
+            <dt>修改时间</dt><dd id="saved-time">-</dd>
+        </dl>
+        <div class="links" style="margin-top:12px">
+            <button id="view-config">查看内容</button>
+            <button id="reload-config">重新加载服务器配置</button>
+            <button id="delete-config" class="danger">删除保存的配置</button>
+        </div>
+        <pre id="config-content" hidden></pre>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+        <h2>已连接客户端</h2>
+        <table>
+            <thead>
+            <tr><th>ID</th><th>识别名</th><th>类型</th><th>地址</th><th>消息</th><th>空闲</th></tr>
+            </thead>
+            <tbody id="clients"></tbody>
+        </table>
+        <div class="empty" id="clients-empty">暂无客户端连接</div>
+    </section>
+
+    <div class="links">
+        <a href="/">首页</a>
+        <a href="/editor.html">编辑器</a>
+        <a href="/settings.html">配置编辑器</a>
+        <a href="/live.html">直播页</a>
+        <a href="/history.html">历史页</a>
+        <a href="/character.html">角色页</a>
+    </div>
+
+    <footer>
+        Echo-Live WebSocket Server · 配置注入与保存均通过服务器完成，保存的文件只写入服务器工作目录。
+    </footer>
+</main>
+
+<script>
+    'use strict';
+
+    const $ = id => document.getElementById(id);
+    let savedConfig = null;
+
+    function formatDuration(ms) {
+        const seconds = Math.floor(ms / 1000);
+        const days = Math.floor(seconds / 86400);
+        const hours = Math.floor((seconds % 86400) / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+        const parts = [];
+        if (days) parts.push(days + ' 天');
+        if (hours) parts.push(hours + ' 小时');
+        if (minutes) parts.push(minutes + ' 分');
+        if (!parts.length) parts.push((seconds % 60) + ' 秒');
+        return parts.join(' ');
+    }
+
+    function formatBytes(bytes) {
+        if (!bytes) return '0 B';
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / 1024 / 1024).toFixed(2) + ' MB';
+    }
+
+    function setText(id, text) {
+        $(id).textContent = text;
+    }
+
+    function setList(id, list) {
+        $(id).textContent = list && list.length ? list.join('  ') : '-';
+    }
+
+    async function refresh() {
+        try {
+            const status = await fetch('/__ws__/api/status', { cache: 'no-store' }).then(r => r.json());
+            if (!status.ok) throw new Error(status.error ? status.error.message : '请求失败');
+
+            setText('version', 'v' + status.version + ' · ' + status.name);
+            setText('uptime', formatDuration(status.uptime));
+            setText('listen', status.host + ':' + status.port);
+            setText('root', status.root);
+            setText('config-path', status.configPath);
+            setList('http-urls', status.urls.http);
+            setList('ws-urls', status.urls.ws);
+            setText('client-count', String(status.clients.total));
+            setText('inject-ws', status.injection.enabled && status.injection.wsConfig ? '已启用' : '未启用');
+            setText('inject-save', status.injection.enabled && status.injection.saveConfig ? '已启用' : '未启用');
+            const savedDir = status.save.path.includes('/')
+                ? status.save.path.replace(/[^/]+$/, '')
+                : '.';
+            setText('save-dir', status.save.enabled ? savedDir : '已禁用');
+
+            savedConfig = status.save;
+            setText('saved-path', status.save.exists ? status.save.path : '尚未保存');
+            setText('saved-size', status.save.exists ? formatBytes(status.save.bytes) : '-');
+            setText('saved-time', status.save.exists ? new Date(status.save.modified).toLocaleString() : '-');
+            $('view-config').disabled = !status.save.exists;
+            $('delete-config').disabled = !status.save.exists;
+
+            renderClients(status.clients.clients);
+        } catch (error) {
+            setText('version', '连接服务器失败：' + error.message);
+        }
+    }
+
+    function renderClients(clients) {
+        const tbody = $('clients');
+        tbody.textContent = '';
+        $('clients-empty').hidden = clients.length > 0;
+
+        for (const client of clients) {
+            const row = document.createElement('tr');
+            const hello = client.hello || {};
+            const values = [
+                client.id,
+                hello.name || '-',
+                hello.type || '-',
+                client.remote,
+                String(client.messages),
+                formatDuration(client.idleMs)
+            ];
+            for (const value of values) {
+                const cell = document.createElement('td');
+                cell.textContent = value;
+                row.appendChild(cell);
+            }
+            tbody.appendChild(row);
+        }
+    }
+
+    $('view-config').addEventListener('click', async () => {
+        const pre = $('config-content');
+        if (!pre.hidden) {
+            pre.hidden = true;
+            return;
+        }
+        try {
+            const data = await fetch('/__ws__/api/saved-config?content=1', { cache: 'no-store' }).then(r => r.json());
+            if (!data.ok) throw new Error(data.error ? data.error.message : '读取失败');
+            pre.textContent = data.content || '(空)';
+            pre.hidden = false;
+        } catch (error) {
+            pre.textContent = '读取失败：' + error.message;
+            pre.hidden = false;
+        }
+    });
+
+    $('delete-config').addEventListener('click', async () => {
+        if (!confirm('删除服务器保存的配置文件？删除后将回退到 Echo-Live 自带的 config.js。')) return;
+        try {
+            const data = await fetch('/__ws__/api/config', { method: 'DELETE' }).then(r => r.json());
+            if (!data.ok) throw new Error(data.error ? data.error.message : '删除失败');
+            $('config-content').hidden = true;
+            await refresh();
+        } catch (error) {
+            alert('删除失败：' + error.message);
+        }
+    });
+
+    $('reload-config').addEventListener('click', async () => {
+        try {
+            const data = await fetch('/__ws__/api/reload', { method: 'POST' }).then(r => r.json());
+            if (!data.ok) throw new Error(data.error ? data.error.message : '重新加载失败');
+            alert(data.restartRequired ? '配置已重新加载，端口或监听地址的变更需要重启服务器。' : '配置已重新加载。');
+            await refresh();
+        } catch (error) {
+            alert('重新加载失败：' + error.message);
+        }
+    });
+
+    refresh();
+    setInterval(refresh, 2000);
+</script>
+</body>
+</html>
