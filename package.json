@@ -1,29 +1,55 @@
 {
-  "name": "Echo-Live WebSocket Server",
-  "version": "1.0.1",
-  "description": "Echo-Live WebSocket Server",
+  "name": "echo-live-websocket-server",
+  "version": "2.0.0",
+  "description": "适用于 Echo-Live 的 WebSocket 服务器，支持 WebSocket 配置动态注入与服务器端配置保存",
   "main": "main.js",
-  "scripts": {
-    "start": "set NODE_ENV=dev&&node main.js",
-    "build": "pkg .",
-    "test": "set NODE_ENV=dev&&node test.js"
-  },
-  "author": "sheep-realms",
-  "license": "GPL-3.0-or-later",
   "bin": {
-    "your-app": "main.js"
+    "echo-live-ws": "main.js"
   },
+  "scripts": {
+    "start": "node main.js",
+    "dev": "node --watch main.js",
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "main.js",
+    "src",
+    "client",
+    "docs",
+    "server_config.json",
+    "README.md",
+    "LICENSE"
+  ],
   "pkg": {
     "assets": [
-      "public/**/*"
+      "client/**/*"
     ],
     "targets": [
-      "node16-win-x64"
+      "node18-win-x64",
+      "node18-linux-x64"
     ],
     "outputPath": "dist"
   },
+  "keywords": [
+    "echo-live",
+    "websocket",
+    "live",
+    "broadcast"
+  ],
+  "author": "sheep-realms",
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sheep-realms/Echo-Live-WebSocket-Server.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sheep-realms/Echo-Live-WebSocket-Server/issues"
+  },
+  "homepage": "https://github.com/sheep-realms/Echo-Live-WebSocket-Server#readme",
   "dependencies": {
-    "express": "^4.18.2",
-    "ws": "^8.16.0"
+    "ws": "^8.18.0"
   }
 }
