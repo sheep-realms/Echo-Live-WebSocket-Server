@@ -1,6 +1,6 @@
 {
-  "name": "Echo-Live WebSocket Server",
-  "version": "1.0.1",
+  "name": "echo-live-websocket-server",
+  "version": "1.0.2",
   "description": "Echo-Live WebSocket Server",
   "main": "main.js",
   "scripts": {
@@ -10,15 +10,27 @@
   },
   "author": "sheep-realms",
   "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sheep-realms/Echo-Live-WebSocket-Server.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sheep-realms/Echo-Live-WebSocket-Server/issues"
+  },
+  "homepage": "https://github.com/sheep-realms/Echo-Live-WebSocket-Server",
   "bin": {
-    "your-app": "main.js"
+    "echo-live-ws-server": "main.js"
+  },
+  "engines": {
+    "node": ">=18"
   },
   "pkg": {
     "assets": [
       "public/**/*"
     ],
     "targets": [
-      "node16-win-x64"
+      "node18-win-x64",
+      "node18-linux-x64"
     ],
     "outputPath": "dist"
   },

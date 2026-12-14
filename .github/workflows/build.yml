@@ -1,0 +1,50 @@
+name: Echo-Live WebSocket Server Build
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v7
+
+    - name: Build Info
+      run: |
+        echo "Run ID: ${{ github.run_id }}" > build-info.txt
+        echo "Run Number: ${{ github.run_number }}" >> build-info.txt
+        echo "Commit SHA: ${{ github.sha }}" >> build-info.txt
+        echo "Repository: ${{ github.repository }} (${{ github.repository_id }})" >> build-info.txt
+        echo "Repository URL: ${{ github.repositoryUrl }}" >> build-info.txt
+        echo "Triggered by: ${{ github.actor }} (${{ github.actor_id }})" >> build-info.txt
+
+    - name: Prepare Release Package
+      run: |
+        mkdir dist
+        rsync -av --exclude-from='.buildignore' ./ dist/
+
+    - name: Build Binary File
+      run: |
+        npm install
+        npm run build
+
+    - name: Upload Release Artifact
+      uses: actions/upload-artifact@v7
+      with:
+        name: "echo-live-ws-server-win-build-pack-${{ github.run_number }}"
+        path: |
+          dist
+          !dist/*-linux
+
+    - name: Upload Release Artifact
+      uses: actions/upload-artifact@v7
+      with:
+        name: "echo-live-ws-server-linux-build-pack-${{ github.run_number }}"
+        path: |
+          dist
+          !dist/*-win.exe

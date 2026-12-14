@@ -1,8 +1,18 @@
+'use strict';
+
+const meta = require('./meta');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const WebSocket = require('ws');
 const os = require('os');
+
+(function() {
+    console.log(`==========`);
+    console.log(`${meta.name} (Version: ${meta.version})`);
+    console.log(`GitHub: ${meta.homepage}`);
+    console.log(`==========`);
+})();
 
 function getLocalIPAddress() {
     let list = [];
@@ -10,7 +20,8 @@ function getLocalIPAddress() {
     for (const interfaceName in interfaces) {
         const addresses = interfaces[interfaceName];
         for (const addressInfo of addresses) {
-            if (addressInfo.family === 'IPv4' && !addressInfo.internal) {
+            if (
+                addressInfo.family === 'IPv4' && !addressInfo.internal) {
                 list.unshift(addressInfo.address);
             }
         }
@@ -40,22 +51,42 @@ const server = http.createServer((req, res) => {
     const extname = String(path.extname(filePath)).toLowerCase();
     
     const mimeTypes = {
-        '.html': 'text/html',
-        '.js': 'text/javascript',
-        '.css': 'text/css',
-        '.json': 'application/json',
-        '.png': 'image/png',
-        '.jpg': 'image/jpg',
-        '.gif': 'image/gif',
+        '.html': 'text/html; charset=utf-8',
+        '.htm': 'text/html; charset=utf-8',
+        '.js': 'text/javascript; charset=utf-8',
+        '.mjs': 'text/javascript; charset=utf-8',
+        '.css': 'text/css; charset=utf-8',
+        '.json': 'application/json; charset=utf-8',
+        '.map': 'application/json; charset=utf-8',
+        '.txt': 'text/plain; charset=utf-8',
+        '.md': 'text/markdown; charset=utf-8',
+        '.xml': 'application/xml; charset=utf-8',
         '.svg': 'image/svg+xml',
+        '.png': 'image/png',
+        '.jpg': 'image/jpeg',
+        '.jpeg': 'image/jpeg',
+        '.gif': 'image/gif',
+        '.webp': 'image/webp',
+        '.avif': 'image/avif',
+        '.ico': 'image/x-icon',
+        '.bmp': 'image/bmp',
         '.wav': 'audio/wav',
+        '.ogg': 'audio/ogg',
+        '.oga': 'audio/ogg',
+        '.opus': 'audio/opus',
+        '.mp3': 'audio/mpeg',
+        '.m4a': 'audio/mp4',
+        '.aac': 'audio/aac',
+        '.flac': 'audio/flac',
         '.mp4': 'video/mp4',
-        '.woff': 'application/font-woff',
-        '.ttf': 'application/font-ttf',
+        '.webm': 'video/webm',
+        '.mkv': 'video/x-matroska',
+        '.woff': 'font/woff',
+        '.woff2': 'font/woff2',
+        '.ttf': 'font/ttf',
+        '.otf': 'font/otf',
         '.eot': 'application/vnd.ms-fontobject',
-        '.otf': 'application/font-otf',
-        '.xml': 'text/xml',
-        '.txt': 'text/plain',
+        '.wasm': 'application/wasm'
     };
 
     const contentType = mimeTypes[extname] || 'application/octet-stream';
@@ -97,6 +128,7 @@ wss.on('connection', (ws) => {
 
     ws.on('message', (message) => {
         let messageString;
+        let messageJSON;
         if (Buffer.isBuffer(message)) {
             messageString = message.toString();
         } else if (typeof message === 'string') {
@@ -108,10 +140,23 @@ wss.on('connection', (ws) => {
                 logOutput('Message type error', 'error');
             }
         }
-        logOutput(`Received: ${messageString}`);
+
+        try {
+            messageJSON = JSON.parse(messageString);
+        } catch (_) {}
+
+        if (messageJSON?.target !== '@__ws_server') {
+            logOutput(`\x1b[33m[>>]\x1b[0m ${messageString}`);
+        } else {
+            logOutput(`\x1b[33m[>-]\x1b[0m ${messageString}`);
+        }
 
         clients.forEach(client => {
-            if (client !== ws && client.readyState === WebSocket.OPEN) {
+            if (
+                client !== ws
+                && client.readyState === WebSocket.OPEN
+                && messageJSON?.target !== '@__ws_server'
+            ) {
                 client.send(messageString);
             }
         });
@@ -168,7 +213,7 @@ function formatDateToObject(value = undefined) {
 
 function logOutput(message, type = 'info') {
     const colorDB = {
-        'info': '\x1b[37m%s\x1b[0m',
+        'info': '%s',
         'success': '\x1b[32m%s\x1b[0m',
         'warn': '\x1b[33m%s\x1b[0m',
         'error': '\x1b[31m%s\x1b[0m'
